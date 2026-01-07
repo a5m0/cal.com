@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import type { UseFormGetValues, UseFormSetValue, Control, FormState } from "react-hook-form";
 import type { MultiValue } from "react-select";
@@ -13,7 +13,11 @@ import type {
   SettingsToggleClassNames,
 } from "@calcom/features/eventtypes/lib/types";
 import type { FormValues, LocationFormValues } from "@calcom/features/eventtypes/lib/types";
-import { MAX_EVENT_DURATION_MINUTES, MIN_EVENT_DURATION_MINUTES } from "@calcom/lib/constants";
+import {
+  MAX_EVENT_DURATION_MINUTES,
+  MAX_MULTI_DAY_EVENT_DURATION_MINUTES,
+  MIN_EVENT_DURATION_MINUTES,
+} from "@calcom/lib/constants";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { md } from "@calcom/lib/markdownIt";
 import { slugify } from "@calcom/lib/slugify";
@@ -76,12 +80,21 @@ export const EventSetupTab = (
     formMethods.getValues("metadata")?.multipleDuration
   );
   const [firstRender, setFirstRender] = useState(true);
-  const [multiDayEnabled, setMultiDayEnabled] = useState(
-    formMethods.getValues("metadata")?.multiDayConfig?.enabled ?? false
-  );
-  const [multiDayNumberOfDays, setMultiDayNumberOfDays] = useState(
-    formMethods.getValues("metadata")?.multiDayConfig?.numberOfDays ?? 1
-  );
+
+  // Watch form values for multi-day configuration to keep state in sync
+  const multiDayConfig = formMethods.watch("metadata")?.multiDayConfig;
+  const [multiDayEnabled, setMultiDayEnabled] = useState(multiDayConfig?.enabled ?? false);
+  const [multiDayNumberOfDays, setMultiDayNumberOfDays] = useState(multiDayConfig?.numberOfDays ?? 1);
+
+  // Sync local state when form metadata changes
+  useEffect(() => {
+    if (multiDayConfig?.enabled !== undefined) {
+      setMultiDayEnabled(multiDayConfig.enabled);
+    }
+    if (multiDayConfig?.numberOfDays !== undefined) {
+      setMultiDayNumberOfDays(multiDayConfig.numberOfDays);
+    }
+  }, [multiDayConfig]);
 
   const seatsEnabled = formMethods.watch("seatsPerTimeSlotEnabled");
 
@@ -196,7 +209,19 @@ export const EventSetupTab = (
             "border-subtle rounded-lg border p-6",
             customClassNames?.durationSection?.container
           )}>
-          {multipleDuration ? (
+          {multiDayEnabled ? (
+            <div className="stack-y-4">
+              <div>
+                <Label>{t("duration")}</Label>
+                <div className="text-default mt-2 text-sm">
+                  {t("multi_day_duration_calculated", {
+                    days: multiDayNumberOfDays,
+                    hours: multiDayNumberOfDays * 24,
+                  })}
+                </div>
+              </div>
+            </div>
+          ) : multipleDuration ? (
             <div
               className={classNames(
                 "stack-y-6",

@@ -1400,6 +1400,7 @@
   "multi_day_bookings_description": "Allow bookings that span multiple consecutive days",
   "number_of_days": "Number of days",
   "days": "days",
+  "multi_day_duration_calculated": "Duration: {{days}} day(s) ({{hours}} hours)",
   "multi_day_bookings_doesnt_support_multiple_durations": "Multi-day bookings cannot be used with multiple durations",
   "seat_options_doesnt_support_multi_day": "Multi-day bookings are not compatible with seat options",
   "impersonate_user_tip": "All uses of this feature is audited.",
