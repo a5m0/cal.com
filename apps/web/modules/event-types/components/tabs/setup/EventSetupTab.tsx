@@ -76,6 +76,12 @@ export const EventSetupTab = (
     formMethods.getValues("metadata")?.multipleDuration
   );
   const [firstRender, setFirstRender] = useState(true);
+  const [multiDayEnabled, setMultiDayEnabled] = useState(
+    formMethods.getValues("metadata")?.multiDayConfig?.enabled ?? false
+  );
+  const [multiDayNumberOfDays, setMultiDayNumberOfDays] = useState(
+    formMethods.getValues("metadata")?.multiDayConfig?.numberOfDays ?? 1
+  );
 
   const seatsEnabled = formMethods.watch("seatsPerTimeSlotEnabled");
 
@@ -312,31 +318,99 @@ export const EventSetupTab = (
             />
           )}
           {!lengthLockedProps.disabled && (
-            <div className="mt-4! [&_label]:my-1 [&_label]:font-normal">
-              <SettingsToggle
-                title={t("allow_multiple_durations")}
-                checked={multipleDuration !== undefined}
-                disabled={seatsEnabled}
-                tooltip={seatsEnabled ? t("seat_options_doesnt_multiple_durations") : undefined}
-                labelClassName={customClassNames?.durationSection?.selectDurationToggle?.label}
-                descriptionClassName={customClassNames?.durationSection?.selectDurationToggle?.description}
-                switchContainerClassName={customClassNames?.durationSection?.selectDurationToggle?.container}
-                childrenClassName={customClassNames?.durationSection?.selectDurationToggle?.children}
-                onCheckedChange={() => {
-                  if (multipleDuration !== undefined) {
-                    setMultipleDuration(undefined);
-                    setSelectedMultipleDuration([]);
-                    setDefaultDuration(null);
-                    formMethods.setValue("metadata.multipleDuration", undefined, { shouldDirty: true });
-                    formMethods.setValue("length", eventType.length, { shouldDirty: true });
-                  } else {
-                    setMultipleDuration([]);
-                    formMethods.setValue("metadata.multipleDuration", [], { shouldDirty: true });
-                    formMethods.setValue("length", 0, { shouldDirty: true });
+            <>
+              <div className="mt-4! [&_label]:my-1 [&_label]:font-normal">
+                <SettingsToggle
+                  title={t("allow_multiple_durations")}
+                  checked={multipleDuration !== undefined}
+                  disabled={seatsEnabled || multiDayEnabled}
+                  tooltip={
+                    seatsEnabled
+                      ? t("seat_options_doesnt_multiple_durations")
+                      : multiDayEnabled
+                      ? t("multi_day_bookings_doesnt_support_multiple_durations")
+                      : undefined
                   }
-                }}
-              />
-            </div>
+                  labelClassName={customClassNames?.durationSection?.selectDurationToggle?.label}
+                  descriptionClassName={customClassNames?.durationSection?.selectDurationToggle?.description}
+                  switchContainerClassName={customClassNames?.durationSection?.selectDurationToggle?.container}
+                  childrenClassName={customClassNames?.durationSection?.selectDurationToggle?.children}
+                  onCheckedChange={() => {
+                    if (multipleDuration !== undefined) {
+                      setMultipleDuration(undefined);
+                      setSelectedMultipleDuration([]);
+                      setDefaultDuration(null);
+                      formMethods.setValue("metadata.multipleDuration", undefined, { shouldDirty: true });
+                      formMethods.setValue("length", eventType.length, { shouldDirty: true });
+                    } else {
+                      setMultipleDuration([]);
+                      formMethods.setValue("metadata.multipleDuration", [], { shouldDirty: true });
+                      formMethods.setValue("length", 0, { shouldDirty: true });
+                    }
+                  }}
+                />
+              </div>
+              <div className="mt-4! [&_label]:my-1 [&_label]:font-normal">
+                <SettingsToggle
+                  title={t("enable_multi_day_bookings")}
+                  description={t("multi_day_bookings_description")}
+                  checked={multiDayEnabled}
+                  disabled={seatsEnabled || multipleDuration !== undefined}
+                  tooltip={
+                    seatsEnabled
+                      ? t("seat_options_doesnt_support_multi_day")
+                      : multipleDuration !== undefined
+                      ? t("multi_day_bookings_doesnt_support_multiple_durations")
+                      : undefined
+                  }
+                  onCheckedChange={(checked) => {
+                    setMultiDayEnabled(checked);
+                    if (checked) {
+                      formMethods.setValue(
+                        "metadata.multiDayConfig",
+                        {
+                          enabled: true,
+                          numberOfDays: multiDayNumberOfDays,
+                        },
+                        { shouldDirty: true }
+                      );
+                      // Set duration to number of days * 24 hours * 60 minutes
+                      formMethods.setValue("length", multiDayNumberOfDays * 24 * 60, { shouldDirty: true });
+                    } else {
+                      formMethods.setValue("metadata.multiDayConfig", undefined, { shouldDirty: true });
+                      formMethods.setValue("length", eventType.length, { shouldDirty: true });
+                    }
+                  }}>
+                  {multiDayEnabled && (
+                    <div className="mt-4">
+                      <TextField
+                        type="number"
+                        label={t("number_of_days")}
+                        value={multiDayNumberOfDays}
+                        onChange={(e) => {
+                          const days = parseInt(e.target.value) || 1;
+                          const clampedDays = Math.min(Math.max(days, 1), 30);
+                          setMultiDayNumberOfDays(clampedDays);
+                          formMethods.setValue(
+                            "metadata.multiDayConfig",
+                            {
+                              enabled: true,
+                              numberOfDays: clampedDays,
+                            },
+                            { shouldDirty: true }
+                          );
+                          // Update duration to reflect number of days
+                          formMethods.setValue("length", clampedDays * 24 * 60, { shouldDirty: true });
+                        }}
+                        min={1}
+                        max={30}
+                        addOnSuffix={<>{t("days")}</>}
+                      />
+                    </div>
+                  )}
+                </SettingsToggle>
+              </div>
+            </>
           )}
         </div>
         <div

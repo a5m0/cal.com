@@ -218,6 +218,12 @@ const _eventTypeMetaDataSchemaWithoutApps = z.object({
   smartContractAddress: z.string().optional(),
   blockchainId: z.number().optional(),
   multipleDuration: z.number().array().optional(),
+  multiDayConfig: z
+    .object({
+      enabled: z.boolean(),
+      numberOfDays: z.number().min(1).max(30),
+    })
+    .optional(),
   giphyThankYouPage: z.string().optional(),
   additionalNotesRequired: z.boolean().optional(),
   disableSuccessPage: z.boolean().optional(),
