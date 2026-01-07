@@ -221,7 +221,7 @@ const _eventTypeMetaDataSchemaWithoutApps = z.object({
   multiDayConfig: z
     .object({
       enabled: z.boolean(),
-      numberOfDays: z.number().min(1).max(30),
+      numberOfDays: z.number().int().min(1).max(30),
     })
     .optional(),
   giphyThankYouPage: z.string().optional(),

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import type { UseFormGetValues, UseFormSetValue, Control, FormState } from "react-hook-form";
 import type { MultiValue } from "react-select";
@@ -81,22 +81,13 @@ export const EventSetupTab = (
   );
   const [firstRender, setFirstRender] = useState(true);
 
-  // Watch form values for multi-day configuration to keep state in sync
+  // Watch form values for multi-day configuration - use watched values as source of truth
   const multiDayConfig = formMethods.watch("metadata")?.multiDayConfig;
-  const [multiDayEnabled, setMultiDayEnabled] = useState(multiDayConfig?.enabled ?? false);
-  const [multiDayNumberOfDays, setMultiDayNumberOfDays] = useState(multiDayConfig?.numberOfDays ?? 1);
-
-  // Sync local state when form metadata changes
-  useEffect(() => {
-    if (multiDayConfig?.enabled !== undefined) {
-      setMultiDayEnabled(multiDayConfig.enabled);
-    }
-    if (multiDayConfig?.numberOfDays !== undefined) {
-      setMultiDayNumberOfDays(multiDayConfig.numberOfDays);
-    }
-  }, [multiDayConfig]);
+  const multiDayEnabled = multiDayConfig?.enabled ?? false;
+  const multiDayNumberOfDays = multiDayConfig?.numberOfDays ?? 1;
 
   const seatsEnabled = formMethods.watch("seatsPerTimeSlotEnabled");
+  const recurringEventEnabled = !!formMethods.watch("recurringEvent");
 
   const multipleDurationOptions = [
     5, 10, 15, 20, 25, 30, 45, 50, 60, 75, 80, 90, 120, 150, 180, 240, 300, 360, 420, 480,
@@ -380,16 +371,17 @@ export const EventSetupTab = (
                   title={t("enable_multi_day_bookings")}
                   description={t("multi_day_bookings_description")}
                   checked={multiDayEnabled}
-                  disabled={seatsEnabled || multipleDuration !== undefined}
+                  disabled={seatsEnabled || multipleDuration !== undefined || recurringEventEnabled}
                   tooltip={
                     seatsEnabled
                       ? t("seat_options_doesnt_support_multi_day")
                       : multipleDuration !== undefined
                       ? t("multi_day_bookings_doesnt_support_multiple_durations")
+                      : recurringEventEnabled
+                      ? t("multi_day_bookings_doesnt_support_recurring")
                       : undefined
                   }
                   onCheckedChange={(checked) => {
-                    setMultiDayEnabled(checked);
                     if (checked) {
                       formMethods.setValue(
                         "metadata.multiDayConfig",
@@ -415,7 +407,6 @@ export const EventSetupTab = (
                         onChange={(e) => {
                           const days = parseInt(e.target.value) || 1;
                           const clampedDays = Math.min(Math.max(days, 1), 30);
-                          setMultiDayNumberOfDays(clampedDays);
                           formMethods.setValue(
                             "metadata.multiDayConfig",
                             {
