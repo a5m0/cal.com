@@ -13,7 +13,11 @@ import type {
   SettingsToggleClassNames,
 } from "@calcom/features/eventtypes/lib/types";
 import type { FormValues, LocationFormValues } from "@calcom/features/eventtypes/lib/types";
-import { MAX_EVENT_DURATION_MINUTES, MIN_EVENT_DURATION_MINUTES } from "@calcom/lib/constants";
+import {
+  MAX_EVENT_DURATION_MINUTES,
+  MAX_MULTI_DAY_EVENT_DURATION_MINUTES,
+  MIN_EVENT_DURATION_MINUTES,
+} from "@calcom/lib/constants";
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { md } from "@calcom/lib/markdownIt";
 import { slugify } from "@calcom/lib/slugify";
@@ -77,7 +81,13 @@ export const EventSetupTab = (
   );
   const [firstRender, setFirstRender] = useState(true);
 
+  // Watch form values for multi-day configuration - use watched values as source of truth
+  const multiDayConfig = formMethods.watch("metadata")?.multiDayConfig;
+  const multiDayEnabled = multiDayConfig?.enabled ?? false;
+  const multiDayNumberOfDays = multiDayConfig?.numberOfDays ?? 1;
+
   const seatsEnabled = formMethods.watch("seatsPerTimeSlotEnabled");
+  const recurringEventEnabled = !!formMethods.watch("recurringEvent");
 
   const multipleDurationOptions = [
     5, 10, 15, 20, 25, 30, 45, 50, 60, 75, 80, 90, 120, 150, 180, 240, 300, 360, 420, 480,
@@ -190,7 +200,19 @@ export const EventSetupTab = (
             "border-subtle rounded-lg border p-6",
             customClassNames?.durationSection?.container
           )}>
-          {multipleDuration ? (
+          {multiDayEnabled ? (
+            <div className="stack-y-4">
+              <div>
+                <Label>{t("duration")}</Label>
+                <div className="text-default mt-2 text-sm">
+                  {t("multi_day_duration_calculated", {
+                    days: multiDayNumberOfDays,
+                    hours: multiDayNumberOfDays * 24,
+                  })}
+                </div>
+              </div>
+            </div>
+          ) : multipleDuration ? (
             <div
               className={classNames(
                 "stack-y-6",
@@ -312,31 +334,99 @@ export const EventSetupTab = (
             />
           )}
           {!lengthLockedProps.disabled && (
-            <div className="mt-4! [&_label]:my-1 [&_label]:font-normal">
-              <SettingsToggle
-                title={t("allow_multiple_durations")}
-                checked={multipleDuration !== undefined}
-                disabled={seatsEnabled}
-                tooltip={seatsEnabled ? t("seat_options_doesnt_multiple_durations") : undefined}
-                labelClassName={customClassNames?.durationSection?.selectDurationToggle?.label}
-                descriptionClassName={customClassNames?.durationSection?.selectDurationToggle?.description}
-                switchContainerClassName={customClassNames?.durationSection?.selectDurationToggle?.container}
-                childrenClassName={customClassNames?.durationSection?.selectDurationToggle?.children}
-                onCheckedChange={() => {
-                  if (multipleDuration !== undefined) {
-                    setMultipleDuration(undefined);
-                    setSelectedMultipleDuration([]);
-                    setDefaultDuration(null);
-                    formMethods.setValue("metadata.multipleDuration", undefined, { shouldDirty: true });
-                    formMethods.setValue("length", eventType.length, { shouldDirty: true });
-                  } else {
-                    setMultipleDuration([]);
-                    formMethods.setValue("metadata.multipleDuration", [], { shouldDirty: true });
-                    formMethods.setValue("length", 0, { shouldDirty: true });
+            <>
+              <div className="mt-4! [&_label]:my-1 [&_label]:font-normal">
+                <SettingsToggle
+                  title={t("allow_multiple_durations")}
+                  checked={multipleDuration !== undefined}
+                  disabled={seatsEnabled || multiDayEnabled}
+                  tooltip={
+                    seatsEnabled
+                      ? t("seat_options_doesnt_multiple_durations")
+                      : multiDayEnabled
+                      ? t("multi_day_bookings_doesnt_support_multiple_durations")
+                      : undefined
                   }
-                }}
-              />
-            </div>
+                  labelClassName={customClassNames?.durationSection?.selectDurationToggle?.label}
+                  descriptionClassName={customClassNames?.durationSection?.selectDurationToggle?.description}
+                  switchContainerClassName={customClassNames?.durationSection?.selectDurationToggle?.container}
+                  childrenClassName={customClassNames?.durationSection?.selectDurationToggle?.children}
+                  onCheckedChange={() => {
+                    if (multipleDuration !== undefined) {
+                      setMultipleDuration(undefined);
+                      setSelectedMultipleDuration([]);
+                      setDefaultDuration(null);
+                      formMethods.setValue("metadata.multipleDuration", undefined, { shouldDirty: true });
+                      formMethods.setValue("length", eventType.length, { shouldDirty: true });
+                    } else {
+                      setMultipleDuration([]);
+                      formMethods.setValue("metadata.multipleDuration", [], { shouldDirty: true });
+                      formMethods.setValue("length", 0, { shouldDirty: true });
+                    }
+                  }}
+                />
+              </div>
+              <div className="mt-4! [&_label]:my-1 [&_label]:font-normal">
+                <SettingsToggle
+                  title={t("enable_multi_day_bookings")}
+                  description={t("multi_day_bookings_description")}
+                  checked={multiDayEnabled}
+                  disabled={seatsEnabled || multipleDuration !== undefined || recurringEventEnabled}
+                  tooltip={
+                    seatsEnabled
+                      ? t("seat_options_doesnt_support_multi_day")
+                      : multipleDuration !== undefined
+                      ? t("multi_day_bookings_doesnt_support_multiple_durations")
+                      : recurringEventEnabled
+                      ? t("multi_day_bookings_doesnt_support_recurring")
+                      : undefined
+                  }
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      formMethods.setValue(
+                        "metadata.multiDayConfig",
+                        {
+                          enabled: true,
+                          numberOfDays: multiDayNumberOfDays,
+                        },
+                        { shouldDirty: true }
+                      );
+                      // Set duration to number of days * 24 hours * 60 minutes
+                      formMethods.setValue("length", multiDayNumberOfDays * 24 * 60, { shouldDirty: true });
+                    } else {
+                      formMethods.setValue("metadata.multiDayConfig", undefined, { shouldDirty: true });
+                      formMethods.setValue("length", eventType.length, { shouldDirty: true });
+                    }
+                  }}>
+                  {multiDayEnabled && (
+                    <div className="mt-4">
+                      <TextField
+                        type="number"
+                        label={t("number_of_days")}
+                        value={multiDayNumberOfDays}
+                        onChange={(e) => {
+                          const days = parseInt(e.target.value) || 1;
+                          const clampedDays = Math.min(Math.max(days, 1), 30);
+                          formMethods.setValue(
+                            "metadata.multiDayConfig",
+                            {
+                              enabled: true,
+                              numberOfDays: clampedDays,
+                            },
+                            { shouldDirty: true }
+                          );
+                          // Update duration to reflect number of days
+                          formMethods.setValue("length", clampedDays * 24 * 60, { shouldDirty: true });
+                        }}
+                        min={1}
+                        max={30}
+                        addOnSuffix={<>{t("days")}</>}
+                      />
+                    </div>
+                  )}
+                </SettingsToggle>
+              </div>
+            </>
           )}
         </div>
         <div

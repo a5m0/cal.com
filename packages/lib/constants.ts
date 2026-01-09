@@ -65,6 +65,9 @@ export const MAX_SEATS_PER_TIME_SLOT = 1000;
 /** Maximum duration allowed for an event in minutes (24 hours) */
 export const MAX_EVENT_DURATION_MINUTES = 1440;
 
+/** Maximum duration allowed for a multi-day event in minutes (30 days) */
+export const MAX_MULTI_DAY_EVENT_DURATION_MINUTES = 30 * 24 * 60;
+
 /** Minimum duration allowed for an event in minutes */
 export const MIN_EVENT_DURATION_MINUTES = 1;
 

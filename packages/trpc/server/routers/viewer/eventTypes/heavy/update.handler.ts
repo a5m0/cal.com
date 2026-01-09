@@ -212,6 +212,31 @@ export const updateHandler = async ({ ctx, input }: UpdateOptions) => {
     });
   }
 
+  // Validate multi-day booking conflicts
+  const multiDayConfig = input.metadata?.multiDayConfig;
+  const multipleDuration = input.metadata?.multipleDuration;
+
+  if (multiDayConfig?.enabled && finalSeatsPerTimeSlot) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Multi-day bookings and Offer Seats cannot be active at the same time.",
+    });
+  }
+
+  if (multiDayConfig?.enabled && multipleDuration?.length) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Multi-day bookings and multiple durations cannot be active at the same time.",
+    });
+  }
+
+  if (multiDayConfig?.enabled && finalRecurringEvent) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Multi-day bookings and recurring events cannot be active at the same time.",
+    });
+  }
+
   const teamId = input.teamId || eventType.team?.id;
   const guestsField = bookingFields?.find((field) => field.name === "guests");
 

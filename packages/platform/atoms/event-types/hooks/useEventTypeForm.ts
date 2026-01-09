@@ -100,6 +100,9 @@ export const useEventTypeForm = ({
       allowReschedulingPastBookings: eventType.allowReschedulingPastBookings,
       hideOrganizerEmail: eventType.hideOrganizerEmail,
       metadata: eventType.metadata,
+      multipleDurationEnabled: !!eventType.metadata?.multipleDuration,
+      multiDayEnabled: eventType.metadata?.multiDayConfig?.enabled ?? false,
+      multiDayNumberOfDays: eventType.metadata?.multiDayConfig?.numberOfDays ?? 1,
       hosts: eventType.hosts.sort((a, b) => sortHosts(a, b, eventType.isRRWeightsEnabled)),
       hostGroups: eventType.hostGroups || [],
       successRedirectUrl: eventType.successRedirectUrl || "",
@@ -329,6 +332,10 @@ export const useEventTypeForm = ({
       bookerLayouts,
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       multipleDurationEnabled,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      multiDayEnabled,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      multiDayNumberOfDays,
       length,
       ...input
     } = dirtyValues;

@@ -162,6 +162,8 @@ export type FormValues = {
   availability?: AvailabilityOption;
   bookerLayouts: BookerLayoutSettings;
   multipleDurationEnabled: boolean;
+  multiDayEnabled: boolean;
+  multiDayNumberOfDays: number;
   users: EventTypeSetup["users"];
   assignAllTeamMembers: boolean;
   assignRRMembersUsingSegment: boolean;
