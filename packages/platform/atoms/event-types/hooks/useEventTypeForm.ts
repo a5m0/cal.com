@@ -147,6 +147,9 @@ export const useEventTypeForm = ({
       maxActiveBookingsPerBooker: eventType.maxActiveBookingsPerBooker || null,
       maxActiveBookingPerBookerOfferReschedule: eventType.maxActiveBookingPerBookerOfferReschedule,
       showOptimizedSlots: eventType.showOptimizedSlots ?? false,
+      // Multi-day booking UI fields (derived from metadata)
+      multiDayEnabled: eventType.metadata?.multiDayConfig?.enabled ?? false,
+      multiDayNumberOfDays: eventType.metadata?.multiDayConfig?.numberOfDays ?? 1,
     };
   }, [eventType, periodDates]);
 
@@ -329,6 +332,10 @@ export const useEventTypeForm = ({
       bookerLayouts,
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       multipleDurationEnabled,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      multiDayEnabled,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      multiDayNumberOfDays,
       length,
       ...input
     } = dirtyValues;

@@ -212,6 +212,45 @@ export const updateHandler = async ({ ctx, input }: UpdateOptions) => {
     });
   }
 
+  // Multi-day booking conflict validations
+  const multiDayConfig = rest.metadata?.multiDayConfig;
+  const isMultiDayEnabled = multiDayConfig?.enabled;
+
+  if (isMultiDayEnabled) {
+    // Multi-day bookings cannot coexist with seat options
+    if (finalSeatsPerTimeSlot) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Multi-day bookings cannot be used with seat options.",
+      });
+    }
+
+    // Multi-day bookings cannot coexist with multiple duration options
+    const hasMultipleDurations = rest.metadata?.multipleDuration && rest.metadata.multipleDuration.length > 0;
+    if (hasMultipleDurations) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Multi-day bookings cannot be used with multiple duration options.",
+      });
+    }
+
+    // Multi-day bookings cannot coexist with recurring events
+    if (finalRecurringEvent) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Multi-day bookings cannot be used with recurring events.",
+      });
+    }
+
+    // Multi-day bookings cannot coexist with instant events
+    if (rest.isInstantEvent) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Multi-day bookings cannot be used with instant events.",
+      });
+    }
+  }
+
   const teamId = input.teamId || eventType.team?.id;
   const guestsField = bookingFields?.find((field) => field.name === "guests");
 
@@ -574,11 +613,9 @@ export const updateHandler = async ({ ctx, input }: UpdateOptions) => {
       break;
     }
   }
-  console.log("multiplePrivateLinks", multiplePrivateLinks);
   // Handle multiple private links using the service
   const privateLinksRepo = HashedLinkRepository.create();
   const connectedLinks = await privateLinksRepo.findLinksByEventTypeId(input.id);
-  console.log("connectedLinks", connectedLinks);
   const connectedMultiplePrivateLinks = connectedLinks.map((link) => link.link);
 
   const privateLinksService = new HashedLinkService();

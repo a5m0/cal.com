@@ -254,6 +254,12 @@ const _eventTypeMetaDataSchemaWithoutApps = z.object({
     })
     .optional(),
   bookerLayouts: bookerLayouts.optional(),
+  multiDayConfig: z
+    .object({
+      enabled: z.boolean(),
+      numberOfDays: z.number().int().min(1).max(30),
+    })
+    .optional(),
 });
 
 export const eventTypeMetaDataSchemaWithUntypedApps = _eventTypeMetaDataSchemaWithoutApps.merge(

@@ -839,6 +839,7 @@ async function handler(
     reqBodyStart: reqBody.start,
     reqBodyEnd: reqBody.end,
     eventTypeMultipleDuration: eventType.metadata?.multipleDuration,
+    eventTypeMultiDayConfig: eventType.metadata?.multiDayConfig,
     eventTypeLength: eventType.length,
     logger: tracingLogger,
   });
